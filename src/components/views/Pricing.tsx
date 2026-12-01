@@ -36,9 +36,12 @@ import { PRICING_HERO_YOUTUBE_VIDEO_ID } from '@/lib/site-assets';
 import { SectionEyebrow } from '@/components/ui/SectionEyebrow';
 import { renderHighlightedText } from '@/lib/text-highlight';
 
-/** Self-serve plan: the customer builds the card in the app. */
-const APP_REGISTER_URL = 'https://app.vbizme.com/register';
-const CONTACT_URL = '/contact';
+/** Stripe payment links for each plan's button. */
+const PAYMENT_URLS = {
+  professional: 'https://buy.stripe.com/28E8wP2Zjge0fYv2iGcjS0f',
+  concierge: 'https://buy.stripe.com/3cI14n43n2nabIf6yWcjS0d',
+  corporate: 'https://buy.stripe.com/eVqdR98jD8Ly13B6yWcjS0e',
+} as const;
 
 type Plan = {
   title: string;
@@ -62,7 +65,7 @@ const PLANS: Plan[] = [
     priceNote: 'one-time setup + $8/month',
     description: 'Build and customize your vCard',
     buttonText: 'Get Started',
-    url: APP_REGISTER_URL,
+    url: PAYMENT_URLS.professional,
   },
   {
     title: 'Professional Concierge',
@@ -71,7 +74,7 @@ const PLANS: Plan[] = [
     priceNote: 'one-time setup + $8/month',
     description: 'We build your vCard, organize your content and set up your intro video or logo animation',
     buttonText: 'Request Concierge Setup',
-    url: CONTACT_URL,
+    url: PAYMENT_URLS.concierge,
     featured: true,
   },
   {
@@ -82,7 +85,7 @@ const PLANS: Plan[] = [
     description:
       'Employee vCards, company branding, admin dashboard, team permissions, card reassignment, advanced analytics, CRM integration options, onboarding and training',
     buttonText: 'Schedule a Consultation',
-    url: CONTACT_URL,
+    url: PAYMENT_URLS.corporate,
   },
 ];
 
