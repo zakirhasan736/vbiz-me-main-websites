@@ -152,7 +152,7 @@ export const pageContent = {
   pricing: {
     title: 'Pricing — Plans for Every Professional',
     description:
-      'View vBiz Me pricing plans for interactive virtual business cards. Choose the right package for individuals, teams, and growing brands.',
+      'vBiz Me pricing: Professional ($9.99 setup + $8/month), Professional Concierge ($99 setup + $8/month), and custom Corporate plans for video-first digital business cards.',
     keywords: ['vBiz Me pricing', 'digital business card cost', 'vCard plans', 'smart card pricing'],
     path: '/pricing',
   },
