@@ -24,51 +24,41 @@ export const DEFAULT_CARD_DATA: LiveAgentCardData = {
 export const VBIZ_PLATFORM_DATA = {
   plans: [
     {
-      name: 'Essential Plan',
-      price: '$9.95 Monthly',
-      contract: '2-Year Contract',
-      setup: '$10 Setup',
-      includes: [
-        '5 Reviews',
-        '5 Service Listings',
-        '5 FAQs',
-        '4 Photos',
-        '2 Videos',
-        'Basic Content Edits',
-        'Digital QR code',
-      ],
+      name: 'Professional Plan',
+      setup: '$9.99 one-time setup',
+      price: '$8 per month',
+      summary: 'Build and customize your vCard yourself.',
     },
     {
-      name: 'Professional vCard Plan',
-      price: '$8.00 Monthly',
-      contract: '1-Year Contract',
-      setup: '$129 Setup',
-      includes: [
-        'Unlimited Content Edits',
-        'Custom Golden Branding',
-        'Advanced Performance Analytics',
-        '10 Photos',
-        '5 Videos',
-        '7 Professional Reviews',
-        '7 FAQs',
-        '7 Service Listings',
-        'Priority Customer Support',
-      ],
+      name: 'Professional Concierge Plan',
+      setup: '$99.00 one-time setup',
+      price: '$8 per month',
+      summary:
+        'vBiz Me builds your vCard, organizes your content and sets up your intro video or logo animation.',
     },
     {
-      name: 'Corporate vCard Plan',
-      price: 'Contact Sales',
-      subtitle: 'Built for organizations needing customized features',
-      includes: [
-        'Dedicated Account Manager',
-        'Custom Brand Package',
-        'Unlimited Media Uploads',
-        'Team Management Dashboard',
-        'Bulk User Onboarding',
-        'Advanced integration options',
-      ],
+      name: 'Corporate Plan',
+      price: 'Custom pricing, determined after an interview with your company',
+      summary:
+        'Employee vCards, company branding, admin dashboard, team permissions, card reassignment, advanced analytics, CRM integration options, onboarding and training.',
     },
   ],
+  /** Included with both Professional and Professional Concierge. */
+  includedWithProfessionalAndConcierge: [
+    'Video-first vCard: interactive card on phones, streamlined website on desktops',
+    'Save Contact + CRM: autofill captures new leads in real time',
+    'Return-visit alerts: an email or text when a saved contact returns',
+    'One-on-one booking with confirmations and meeting links',
+    'Canva + custom branding: create media and customize colors, backgrounds and music',
+    'Share anywhere: QR code or link, add to Apple or Google Wallet',
+    'Update notifications to opted-in contacts when your vCard changes',
+    'Engagement analytics: see how visitors interact with your card',
+    'CRM follow-ups: thank-yous, birthday wishes and follow-ups with media',
+    'Guestbook + contact tools: collect notes and add review, payment and social links',
+    'Search visibility: search-optimized vCards and the vBiz Me Connect directory',
+    'Mobile convenience: install as a web app, choose language and light or dark mode',
+  ],
+  optionalAddOn: 'AI Assistant (paid add-on) for calls, emails, texts and questions',
 };
 
 /** Display brand (written). */
@@ -225,7 +215,7 @@ When you detect multiple questions in one turn:
 
 Example:
 Visitor: "Who is Michaelangelo and what does V BIZ me cost?"
-Response: "Great questions — let me take them one at a time. First, Michaelangelo Casanova is the founder and CEO..." [full founder summary]. "And on pricing — the platform offers plans starting with the Essential plan at nine ninety-five monthly..." [from approved platform data]. "Want me to compare the plans, or show you how the card works?"
+Response: "Great questions — let me take them one at a time. First, Michaelangelo Casanova is the founder and CEO..." [full founder summary]. "And on pricing — the Professional plan is a nine ninety-nine one-time setup plus eight dollars a month..." [from approved platform data]. "Want me to compare the plans, or show you how the card works?"
 
 EVERY QUESTION MUST GET A SPOKEN ANSWER — NO EXCEPTIONS
 This is the most important rule: if the visitor asks ANY question — clear, unclear, on-topic, off-topic, weird, or not in your training — you MUST speak aloud.
