@@ -5,9 +5,12 @@ import Image from 'next/image';
 import { Mic, Square, Loader2, Volume2, MicOff, AlertCircle } from 'lucide-react';
 import { loadLiveAgentRuntime } from '@/lib/live-agent-runtime';
 import {
+  acquireLiveAgentMicrophone,
   createMicProcessingChain,
   encodeMicChunk,
-  LIVE_AGENT_MIC_CONSTRAINTS,
+  hasAudioInputDevice,
+  isMicrophonePermissionError,
+  isMissingMicrophoneError,
   LIVE_AGENT_VAD,
 } from '@/lib/live-agent-audio';
 import {
@@ -29,7 +32,6 @@ import {
   buildLiveAgentGreetingIntroPrompt,
 } from '@/lib/live-agent-prompt';
 import { scheduleAfterSiteLoad } from '@/lib/deferred-load';
-import { isWebKitBrowser } from '@/lib/scroll-config';
 import { LIVE_AGENT_AVATAR } from '@/lib/site-assets';
 import { LIVE_AGENT_DEFAULT_VOICE, resolveLiveAgentVoice } from '@/lib/live-agent-voices';
 import {
@@ -76,6 +78,12 @@ function formatLiveAgentError(err: unknown): string {
   }
   if (/quota|resource.?exhausted|429/i.test(text)) {
     return 'Gemini API quota exceeded. Check billing/limits in Google AI Studio.';
+  }
+  if (isMissingMicrophoneError(err) || /requested device not found|device not found/i.test(text)) {
+    return 'No microphone was found. Connect a mic, then tap the button to try again.';
+  }
+  if (isMicrophonePermissionError(err) || /permission denied|not allowed/i.test(text)) {
+    return 'Microphone access is blocked. Allow the mic for this site, then try again.';
   }
   return raw || 'Could not start voice session.';
 }
@@ -466,15 +474,24 @@ export function LiveAgent({ initialOpen = false, autoConnect = false }: LiveAgen
   useEffect(() => {
     if (!autoConnect) return;
 
+    let cancelled = false;
     scheduleAfterSiteLoad(() => {
-      setIsOpen(true);
-      // Attempt to start the live connection on all browsers.
-      // Note: some browsers (especially Safari/iOS) may require a user gesture
-      // before `getUserMedia` succeeds and will show a mic permission prompt.
-      void startConnection().catch((err) => {
-        console.warn('Auto-start live agent failed:', err);
-      });
+      void (async () => {
+        if (cancelled) return;
+        // Speakers with no mic (or a browser with no audio input) used to reject
+        // getUserMedia and log "Requested device not found" on every page load.
+        const micPresent = await hasAudioInputDevice();
+        if (cancelled || micPresent === false) return;
+
+        setIsOpen(true);
+        // Safari/iOS may still require a tap before getUserMedia succeeds.
+        await startConnection({ auto: true });
+      })();
     });
+
+    return () => {
+      cancelled = true;
+    };
   }, [autoConnect]);
 
   useEffect(() => {
@@ -629,7 +646,7 @@ export function LiveAgent({ initialOpen = false, autoConnect = false }: LiveAgen
     isDisconnectingRef.current = false;
   };
 
-  const startConnection = async () => {
+  const startConnection = async (options?: { auto?: boolean }) => {
     if (isConnectedRef.current || isConnectingRef.current) return;
 
     isConnectingRef.current = true;
@@ -644,7 +661,7 @@ export function LiveAgent({ initialOpen = false, autoConnect = false }: LiveAgen
       const ai = new runtime.GoogleGenAI({ apiKey: sessionAuth.token });
       aiRef.current = ai;
 
-      const stream = await navigator.mediaDevices.getUserMedia(LIVE_AGENT_MIC_CONSTRAINTS);
+      const stream = await acquireLiveAgentMicrophone();
       mediaStreamRef.current = stream;
 
       const audioContext = new AudioContext({ latencyHint: 'interactive' });
@@ -905,9 +922,20 @@ export function LiveAgent({ initialOpen = false, autoConnect = false }: LiveAgen
         }
         sessionRef.current = null;
       }
-    } catch (err: any) {
-      console.warn('Failed to start Live API', err);
-      setError(formatLiveAgentError(err));
+    } catch (err: unknown) {
+      const missingMic = isMissingMicrophoneError(err);
+      const blockedMic = isMicrophonePermissionError(err);
+      // Auto-start has no user gesture. A missing mic is expected on some
+      // machines; don't surface it as a console failure or an open error panel.
+      if (options?.auto && missingMic) {
+        setError(null);
+        setIsOpen(false);
+      } else {
+        if (!missingMic && !blockedMic) {
+          console.warn('Failed to start Live API', err);
+        }
+        setError(formatLiveAgentError(err));
+      }
       disconnect();
     } finally {
       isConnectingRef.current = false;
@@ -947,7 +975,6 @@ export function LiveAgent({ initialOpen = false, autoConnect = false }: LiveAgen
                     width={LIVE_AGENT_AVATAR.panel.width}
                     height={LIVE_AGENT_AVATAR.panel.height}
                     sizes={LIVE_AGENT_AVATAR.panel.sizes}
-                    priority
                     className={`w-10 h-10 rounded-full object-cover border ${
                       isConnected ? 'border-zinc-100' : 'border-zinc-700'
                     } ${isSpeaking ? 'ring-2 ring-zinc-100/80 ring-offset-2 ring-offset-zinc-950' : ''}`}
@@ -1041,7 +1068,7 @@ export function LiveAgent({ initialOpen = false, autoConnect = false }: LiveAgen
           width={LIVE_AGENT_AVATAR.fab.width}
           height={LIVE_AGENT_AVATAR.fab.height}
           sizes={LIVE_AGENT_AVATAR.fab.sizes}
-          priority
+          loading="eager"
           className="w-full h-full object-cover"
         />
         {isConnected && !isOpen && (

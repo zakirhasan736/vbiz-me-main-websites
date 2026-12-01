@@ -77,7 +77,8 @@ export const LIVE_AGENT_AVATAR = {
   height: 112,
   alt: 'Live AI assistant',
   panel: { width: 40, height: 40, sizes: '40px' },
-  fab: { width: 56, height: 56, sizes: '56px' },
+  /** Matches the launcher button: 40px below `md`, 56px from `md` up. */
+  fab: { width: 56, height: 56, sizes: '(min-width: 768px) 56px, 40px' },
 } as const;
 
 import { resolveLiveAgentVoice } from '@/lib/live-agent-voices';

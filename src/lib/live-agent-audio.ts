@@ -22,14 +22,81 @@ export const LIVE_AGENT_COMPRESSOR = {
   release: 0.18,
 } as const;
 
+/**
+ * Bare `true` / `1` are exact constraints. Chrome then throws
+ * `NotFoundError: Requested device not found` when the default mic cannot
+ * satisfy them, even if a microphone is connected. `ideal` keeps the same
+ * processing when the device supports it and still opens the mic when it does not.
+ */
 export const LIVE_AGENT_MIC_CONSTRAINTS: MediaStreamConstraints = {
   audio: {
-    echoCancellation: true,
-    noiseSuppression: true,
-    autoGainControl: true,
-    channelCount: 1,
+    echoCancellation: { ideal: true },
+    noiseSuppression: { ideal: true },
+    autoGainControl: { ideal: true },
+    channelCount: { ideal: 1 },
   },
 };
+
+export function isMissingMicrophoneError(err: unknown): boolean {
+  const name = err instanceof DOMException || err instanceof Error ? err.name : '';
+  const message = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
+  return (
+    name === 'NotFoundError' ||
+    name === 'DevicesNotFoundError' ||
+    name === 'OverconstrainedError' ||
+    /requested device not found|device not found|could not start audio source/i.test(message)
+  );
+}
+
+export function isMicrophonePermissionError(err: unknown): boolean {
+  const name = err instanceof DOMException || err instanceof Error ? err.name : '';
+  const message = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
+  return (
+    name === 'NotAllowedError' ||
+    name === 'PermissionDeniedError' ||
+    name === 'SecurityError' ||
+    /permission denied|not allowed|permissions policy/i.test(message)
+  );
+}
+
+/**
+ * `null` means the browser hid the device list (typical before mic permission).
+ * `false` means other devices were listed and none of them is a microphone.
+ */
+export async function hasAudioInputDevice(): Promise<boolean | null> {
+  if (typeof navigator === 'undefined' || !navigator.mediaDevices?.enumerateDevices) return null;
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    if (devices.length === 0) return null;
+    return devices.some((device) => device.kind === 'audioinput');
+  } catch {
+    return null;
+  }
+}
+
+/** Open the mic. Falls back to a plain audio request when preferred constraints match nothing. */
+export async function acquireLiveAgentMicrophone(): Promise<MediaStream> {
+  if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+    throw new DOMException('Microphone is not available in this browser.', 'NotFoundError');
+  }
+
+  const attempts: MediaStreamConstraints[] = [LIVE_AGENT_MIC_CONSTRAINTS, { audio: true }];
+  let lastError: unknown;
+
+  for (const constraints of attempts) {
+    try {
+      return await navigator.mediaDevices.getUserMedia(constraints);
+    } catch (err) {
+      lastError = err;
+      if (isMicrophonePermissionError(err)) throw err;
+      if (!isMissingMicrophoneError(err)) throw err;
+    }
+  }
+
+  throw lastError instanceof Error
+    ? lastError
+    : new DOMException('Requested device not found', 'NotFoundError');
+}
 
 export const LIVE_AGENT_VAD = {
   prefixPaddingMs: 600,
