@@ -134,7 +134,7 @@ export function LiveAgent({ initialOpen = false, autoConnect = false }: LiveAgen
   const isMutedRef = useRef(false);
   const isSpeakingRef = useRef(false);
   const aiRef = useRef<any>(null);
-  const modelRef = useRef<string>('gemini-3.1-flash-live-preview');
+  const modelRef = useRef<string>('gemini-3.8-live');
   const voiceRef = useRef<string>(LIVE_AGENT_DEFAULT_VOICE);
   const micPausedUntilRef = useRef(0);
   const isConnectedRef = useRef(false);
@@ -673,21 +673,25 @@ export function LiveAgent({ initialOpen = false, autoConnect = false }: LiveAgen
             },
           },
           systemInstruction: SYSTEM_PROMPT,
+          // gemini-3.8-live runs functions asynchronously by default; keep the previous wait-for-result behaviour.
           tools: [
             {
               functionDeclarations: [
                 {
                   name: 'callUser',
+                  behavior: runtime.Behavior.BLOCKING,
                   description: 'Execute this to call the business owner or user by phone.',
                   parameters: { type: runtime.Type.OBJECT, properties: {} },
                 },
                 {
                   name: 'emailUser',
+                  behavior: runtime.Behavior.BLOCKING,
                   description: 'Execute this to send an email to the business owner or user.',
                   parameters: { type: runtime.Type.OBJECT, properties: {} },
                 },
                 {
                   name: 'openVideos',
+                  behavior: runtime.Behavior.BLOCKING,
                   description: 'Execute this to open YouTube intro videos based on a query.',
                   parameters: {
                     type: runtime.Type.OBJECT,
@@ -698,12 +702,14 @@ export function LiveAgent({ initialOpen = false, autoConnect = false }: LiveAgen
                 },
                 {
                   name: 'saveContact',
+                  behavior: runtime.Behavior.BLOCKING,
                   description:
                     "Execute this to save the business owner's contact info (vCard) to the user's device.",
                   parameters: { type: runtime.Type.OBJECT, properties: {} },
                 },
                 {
                   name: 'openNotepad',
+                  behavior: runtime.Behavior.BLOCKING,
                   description: 'Execute this to open the notepad/guestbook section for leaving notes.',
                   parameters: { type: runtime.Type.OBJECT, properties: {} },
                 },

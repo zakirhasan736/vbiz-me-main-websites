@@ -5,6 +5,7 @@ export type LiveAgentRuntime = {
   Type: typeof import('@google/genai').Type;
   StartSensitivity: typeof import('@google/genai').StartSensitivity;
   EndSensitivity: typeof import('@google/genai').EndSensitivity;
+  Behavior: typeof import('@google/genai').Behavior;
 };
 
 let runtimePromise: Promise<LiveAgentRuntime> | null = null;
@@ -17,6 +18,7 @@ export function loadLiveAgentRuntime(): Promise<LiveAgentRuntime> {
       Type: mod.Type,
       StartSensitivity: mod.StartSensitivity,
       EndSensitivity: mod.EndSensitivity,
+      Behavior: mod.Behavior,
     }));
   }
   return runtimePromise;
