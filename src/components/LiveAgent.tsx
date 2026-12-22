@@ -13,18 +13,18 @@ import {
   isMissingMicrophoneError,
   LIVE_AGENT_VAD,
 } from '@/lib/live-agent-audio';
+import { createLiveAgentNoiseGate } from '@/lib/live-agent-noise-gate';
 import {
   buildAgentSilenceRecoveryNudge,
   buildIdleWakeNudge,
   buildUserSilenceNudge,
-  detectUserSpeechLevel,
   LIVE_AGENT_AGENT_SILENCE_MS,
-  LIVE_AGENT_IDLE_WAKE_MS,
+  LIVE_AGENT_MAX_SILENCE_NUDGES,
+  LIVE_AGENT_MIN_SPEECH_MS,
   LIVE_AGENT_NUDGE_COOLDOWN_MS,
   LIVE_AGENT_RECOVERY_NUDGE_COOLDOWN_MS,
   LIVE_AGENT_RESPONSE_TIMEOUT_MS,
   LIVE_AGENT_USER_SILENCE_MS,
-  LIVE_AGENT_USER_SPEECH_THRESHOLD,
 } from '@/lib/live-agent-conversation';
 import {
   buildLiveAgentSystemPrompt,
@@ -144,7 +144,6 @@ export function LiveAgent({ initialOpen = false, autoConnect = false }: LiveAgen
   const aiRef = useRef<any>(null);
   const modelRef = useRef<string>('gemini-3.1-flash-live-preview');
   const voiceRef = useRef<string>(LIVE_AGENT_DEFAULT_VOICE);
-  const micPausedUntilRef = useRef(0);
   const isConnectedRef = useRef(false);
   const isConnectingRef = useRef(false);
   const lastUserActivityRef = useRef(0);
@@ -163,7 +162,9 @@ export function LiveAgent({ initialOpen = false, autoConnect = false }: LiveAgen
   const lastInputTranscriptRef = useRef('');
   const pendingTurnTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const turnSeqRef = useRef(0);
-  const nudgeCountRef = useRef(0);
+  const silenceNudgeCountRef = useRef(0);
+  /** Speech heard since the agent last replied. Short blips must not trigger recovery prompts. */
+  const speechMsRef = useRef(0);
   const softReconnectRef = useRef<(() => Promise<void>) | null>(null);
   /** Bumps on each disconnect so late mic/session callbacks never send on a closed socket. */
   const connectionGenRef = useRef(0);
@@ -210,7 +211,6 @@ export function LiveAgent({ initialOpen = false, autoConnect = false }: LiveAgen
     if (Date.now() >= _lastAudioTime.current && isSpeakingRef.current) {
       isSpeakingRef.current = false;
       setIsSpeaking(false);
-      micPausedUntilRef.current = 0;
     }
   };
 
@@ -267,7 +267,6 @@ export function LiveAgent({ initialOpen = false, autoConnect = false }: LiveAgen
     } else {
       lastNudgeSentRef.current = now;
     }
-    nudgeCountRef.current += 1;
 
     safeSendRealtimeInput({ text });
   };
@@ -281,6 +280,7 @@ export function LiveAgent({ initialOpen = false, autoConnect = false }: LiveAgen
       responseWatchdogRef.current = null;
       if (userTurnStartedAtRef.current !== turnStartedAt) return;
       if (lastAgentResponseAtRef.current >= turnStartedAt) return;
+      if (speechMsRef.current < LIVE_AGENT_MIN_SPEECH_MS) return;
       syncSpeakingState();
       if (isSpeakingRef.current) return;
 
@@ -393,6 +393,8 @@ export function LiveAgent({ initialOpen = false, autoConnect = false }: LiveAgen
       const quietFor = Date.now() - lastUserActivityRef.current;
       if (quietFor < LIVE_AGENT_USER_SILENCE_MS - 800) return;
       if (isSpeakingRef.current || isMutedRef.current) return;
+      if (silenceNudgeCountRef.current >= LIVE_AGENT_MAX_SILENCE_NUDGES) return;
+      silenceNudgeCountRef.current += 1;
       sendConversationNudge(buildUserSilenceNudge());
     }, LIVE_AGENT_USER_SILENCE_MS);
   };
@@ -408,6 +410,7 @@ export function LiveAgent({ initialOpen = false, autoConnect = false }: LiveAgen
       if (isSpeakingRef.current) return;
       const sinceUser = Date.now() - lastUserActivityRef.current;
       if (sinceUser > LIVE_AGENT_AGENT_SILENCE_MS + 12_000) return;
+      if (speechMsRef.current < LIVE_AGENT_MIN_SPEECH_MS) return;
       sendConversationNudge(buildAgentSilenceRecoveryNudge(), {
         recovery: true,
         bypassCooldown: true,
@@ -418,26 +421,17 @@ export function LiveAgent({ initialOpen = false, autoConnect = false }: LiveAgen
   const noteUserSpeech = () => {
     clearPendingTurnHandling();
     const now = Date.now();
-    const idleFor = now - lastUserActivityRef.current;
-    const wokeFromIdle = idleFor >= LIVE_AGENT_IDLE_WAKE_MS;
     const turnStartedAt = now;
 
     ensureAudioContextsActive();
     syncSpeakingState();
-    micPausedUntilRef.current = 0;
     lastUserActivityRef.current = now;
+    silenceNudgeCountRef.current = 0;
     userTurnStartedAtRef.current = turnStartedAt;
 
     if (userSilenceTimerRef.current) {
       clearTimeout(userSilenceTimerRef.current);
       userSilenceTimerRef.current = null;
-    }
-
-    if (wokeFromIdle && !isSpeakingRef.current && !isMutedRef.current) {
-      sendConversationNudge(buildIdleWakeNudge(), {
-        recovery: true,
-        bypassCooldown: true,
-      });
     }
 
     if (!isSpeakingRef.current && !isMutedRef.current) {
@@ -561,20 +555,25 @@ export function LiveAgent({ initialOpen = false, autoConnect = false }: LiveAgen
     scheduledSourcesRef.current.push(source);
 
     if (nextStartTimeRef.current < pcmContext.currentTime) {
-      nextStartTimeRef.current = pcmContext.currentTime;
+      // Small cushion at the start of a reply so a late packet does not cause a gap.
+      nextStartTimeRef.current = pcmContext.currentTime + 0.08;
     }
     source.start(nextStartTimeRef.current);
     nextStartTimeRef.current += audioBuffer.duration;
-    const endMs = Date.now() + Math.ceil(audioBuffer.duration * 1000) + 280;
+    // Replies arrive faster than they play, so count everything still queued, not just this chunk.
+    const queuedMs = (nextStartTimeRef.current - pcmContext.currentTime) * 1000;
+    const endMs = Date.now() + Math.ceil(queuedMs) + 280;
     _lastAudioTime.current = endMs;
-    micPausedUntilRef.current = endMs;
     lastAgentResponseAtRef.current = Date.now();
+    speechMsRef.current = 0;
     clearResponseWatchdog();
   };
 
   const monitorSpeaking = () => {
     const isCurrentlySpeaking = Date.now() < _lastAudioTime.current;
-    if (isCurrentlySpeaking !== isSpeaking) {
+    // Read the ref: this loop keeps the `isSpeaking` value from when it started.
+    if (isCurrentlySpeaking !== isSpeakingRef.current) {
+      isSpeakingRef.current = isCurrentlySpeaking;
       setIsSpeaking(isCurrentlySpeaking);
       if (!isCurrentlySpeaking && isConnectedRef.current) {
         scheduleUserSilenceNudge();
@@ -738,7 +737,6 @@ export function LiveAgent({ initialOpen = false, autoConnect = false }: LiveAgen
             setIsConnecting(false);
             lastUserActivityRef.current = Date.now();
             lastServerActivityRef.current = Date.now();
-            nudgeCountRef.current = 0;
 
             checkSpeakingRef.current = window.setTimeout(monitorSpeaking, 48);
             startSessionKeepalive();
@@ -768,25 +766,28 @@ export function LiveAgent({ initialOpen = false, autoConnect = false }: LiveAgen
 
             const { processor } = createMicProcessingChain(audioContext, stream);
             processorRef.current = processor;
+            const noiseGate = createLiveAgentNoiseGate();
 
             processor.onaudioprocess = (e) => {
               if (
                 connectionGen !== connectionGenRef.current ||
                 !isConnectedRef.current ||
-                isDisconnectingRef.current ||
-                isMutedRef.current
+                isDisconnectingRef.current
               ) {
+                return;
+              }
+              if (isMutedRef.current) {
+                noiseGate.reset();
                 return;
               }
 
               const inputData = e.inputBuffer.getChannelData(0);
-              const speechLevel = detectUserSpeechLevel(inputData);
-
-              if (speechLevel >= LIVE_AGENT_USER_SPEECH_THRESHOLD) {
-                micPausedUntilRef.current = 0;
+              const { isSpeech, frames } = noiseGate.process(inputData, audioContext.sampleRate, {
+                agentSpeaking: Date.now() < _lastAudioTime.current,
+              });
+              if (isSpeech) {
+                speechMsRef.current += (inputData.length / audioContext.sampleRate) * 1000;
                 noteUserSpeech();
-              } else if (Date.now() < micPausedUntilRef.current) {
-                return;
               }
 
               if (audioContext.state === 'suspended') {
@@ -796,9 +797,9 @@ export function LiveAgent({ initialOpen = false, autoConnect = false }: LiveAgen
               // Never queue sends via sessionPromise — those fire after close and spam
               // "WebSocket is already in CLOSING or CLOSED state".
               if (!sessionRef.current) return;
-              safeSendRealtimeInput({
-                audio: encodeMicChunk(inputData, audioContext.sampleRate),
-              });
+              for (const frame of frames) {
+                safeSendRealtimeInput({ audio: encodeMicChunk(frame, audioContext.sampleRate) });
+              }
             };
           },
           onmessage: (e: any) => {
@@ -849,8 +850,11 @@ export function LiveAgent({ initialOpen = false, autoConnect = false }: LiveAgen
               }
             }
 
-            const base64Audio = message.serverContent?.modelTurn?.parts?.[0]?.inlineData?.data;
-            if (base64Audio && pcmContextRef.current) {
+            // One event can hold several parts. Playing only the first drops audio mid-sentence.
+            for (const part of message.serverContent?.modelTurn?.parts ?? []) {
+              const base64Audio = part?.inlineData?.data;
+              if (!base64Audio || !pcmContextRef.current) continue;
+
               const binary = atob(base64Audio);
               const buffer = new ArrayBuffer(binary.length);
               const view = new Uint8Array(buffer);
@@ -881,7 +885,6 @@ export function LiveAgent({ initialOpen = false, autoConnect = false }: LiveAgen
                 scheduledSourcesRef.current = [];
                 nextStartTimeRef.current = pcmContextRef.current.currentTime;
                 _lastAudioTime.current = 0;
-                micPausedUntilRef.current = 0;
               }
             }
 

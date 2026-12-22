@@ -1,14 +1,21 @@
 /** How long to wait after the agent stops speaking before nudging a quiet visitor */
 export const LIVE_AGENT_USER_SILENCE_MS = 12_000;
 
-/** How long to wait after the visitor's turn ends before recovering if the agent stays silent */
-export const LIVE_AGENT_AGENT_SILENCE_MS = 1_800;
+/**
+ * How long after the visitor's last sound before prompting a silent agent.
+ * Must stay well above LIVE_AGENT_VAD.silenceDurationMs (1.8s): any shorter and the
+ * prompt lands on top of the agent's normal reply and makes it restart.
+ */
+export const LIVE_AGENT_AGENT_SILENCE_MS = 5_000;
 
-/** If the visitor was quiet longer than this, treat the next speech as a wake-up */
-export const LIVE_AGENT_IDLE_WAKE_MS = 8_000;
+/** First check for an agent reply after the visitor finishes speaking (same rule as above) */
+export const LIVE_AGENT_RESPONSE_TIMEOUT_MS = 6_000;
 
-/** First check for an agent reply after the visitor finishes speaking */
-export const LIVE_AGENT_RESPONSE_TIMEOUT_MS = 2_000;
+/** Shorter sounds than this never trigger a recovery prompt or reconnect. "Yes" is about 300 ms. */
+export const LIVE_AGENT_MIN_SPEECH_MS = 250;
+
+/** Stop re-engaging after this many prompts in a row with no reply, so it never talks to an empty room */
+export const LIVE_AGENT_MAX_SILENCE_NUDGES = 3;
 
 /** Repeat recovery nudges while the visitor is still waiting */
 export const LIVE_AGENT_PERSISTENT_RECOVERY_INTERVAL_MS = 2_000;
@@ -26,9 +33,6 @@ export const LIVE_AGENT_NUDGE_COOLDOWN_MS = 22_000;
 export const LIVE_AGENT_RECOVERY_NUDGE_COOLDOWN_MS = 1_200;
 
 export { LIVE_AGENT_POST_TURN_DELAY_MS } from '@/lib/live-agent-audio';
-
-/** Mic RMS/peak threshold — visitor is likely speaking */
-export const LIVE_AGENT_USER_SPEECH_THRESHOLD = 0.014;
 
 const USER_SILENCE_NUDGES = [
   'The visitor has been quiet after your last message. Speak aloud now in one to three warm, conversational sentences. Do not repeat your last question word for word. Gently re-engage: remind them you are here, offer a quick guided tour of the card, or suggest starting with the introduction video. Make them feel you understood they may still be thinking—never go silent.',
@@ -60,17 +64,4 @@ export function buildAgentSilenceRecoveryNudge(): string {
 
 export function buildIdleWakeNudge(): string {
   return '[SYSTEM — The visitor spoke. Respond aloud immediately. If they asked a question, answer it — or if multiple questions, answer one by one. If off-topic, bridge to services or the card. If they agreed (yes, please, go ahead), proceed with your last offer. Never stay silent.]';
-}
-
-/** Quick level check for mic activity without importing full audio utils */
-export function detectUserSpeechLevel(samples: Float32Array): number {
-  let peak = 0;
-  let sumSquares = 0;
-  for (let i = 0; i < samples.length; i++) {
-    const abs = Math.abs(samples[i]);
-    peak = Math.max(peak, abs);
-    sumSquares += samples[i] * samples[i];
-  }
-  const rms = Math.sqrt(sumSquares / Math.max(1, samples.length));
-  return Math.max(peak, rms * 3.5);
 }
