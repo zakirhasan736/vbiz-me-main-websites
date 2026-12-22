@@ -9,10 +9,10 @@
  * still gets through.
  */
 export const LIVE_AGENT_GATE = {
-  /** Quietest RMS that can count as speech, even in a silent room. */
-  minSpeechRms: 0.01,
+  /** Quietest RMS that can count as speech. Low enough for a voice about 3 m from the phone. */
+  minSpeechRms: 0.004,
   /** Speech must be this many times louder than the room to open the gate. */
-  openRatio: 3,
+  openRatio: 2.5,
   /** Once open, stay open down to this multiple, so soft word endings survive. */
   holdRatio: 1.8,
   /** Upper limit for the threshold, so a loud room never locks the visitor out. */
@@ -21,6 +21,8 @@ export const LIVE_AGENT_GATE = {
   openAfterMs: 80,
   /** While the agent talks, demand louder and longer speech before it is interrupted. */
   bargeInThresholdMultiplier: 2,
+  /** Higher minimum while the agent talks, so its own voice from the speaker does not interrupt it. */
+  bargeInMinRms: 0.01,
   bargeInOpenAfterMs: 200,
   /** Keep the gate open through short pauses between words. */
   hangoverMs: 700,
@@ -105,7 +107,12 @@ export function createLiveAgentNoiseGate() {
       Math.max(LIVE_AGENT_GATE.minSpeechRms * (open ? 0.6 : 1), floor * ratio),
     );
     const needsBargeIn = options.agentSpeaking && !open;
-    if (needsBargeIn) threshold *= LIVE_AGENT_GATE.bargeInThresholdMultiplier;
+    if (needsBargeIn) {
+      threshold = Math.max(
+        LIVE_AGENT_GATE.bargeInMinRms,
+        threshold * LIVE_AGENT_GATE.bargeInThresholdMultiplier,
+      );
+    }
 
     const loud = level >= threshold;
 

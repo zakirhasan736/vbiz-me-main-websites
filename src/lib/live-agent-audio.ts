@@ -84,8 +84,11 @@ export async function acquireLiveAgentMicrophone(): Promise<MediaStream> {
 
 export const LIVE_AGENT_VAD = {
   prefixPaddingMs: 600,
-  /** Wait ~1.5s of silence before end-of-turn so "yes please do that" finishes as one phrase */
-  silenceDurationMs: 1800,
+  /**
+   * Silence before the agent takes its turn. Lower feels faster, but too low cuts in on
+   * people who pause mid-sentence ("yes... please do that").
+   */
+  silenceDurationMs: 1000,
 } as const;
 
 /** After user turn ends, wait before coaching nudges — feels human, not instant robot reply */

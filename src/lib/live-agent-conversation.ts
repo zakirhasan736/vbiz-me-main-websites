@@ -3,7 +3,7 @@ export const LIVE_AGENT_USER_SILENCE_MS = 12_000;
 
 /**
  * How long after the visitor's last sound before prompting a silent agent.
- * Must stay well above LIVE_AGENT_VAD.silenceDurationMs (1.8s): any shorter and the
+ * Must stay well above LIVE_AGENT_VAD.silenceDurationMs (1s): any shorter and the
  * prompt lands on top of the agent's normal reply and makes it restart.
  */
 export const LIVE_AGENT_AGENT_SILENCE_MS = 5_000;
