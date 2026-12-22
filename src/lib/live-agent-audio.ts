@@ -1,26 +1,10 @@
 export const LIVE_AGENT_PCM_SAMPLE_RATE = 16000;
 
-/** Target peak after normalization (0–1). */
-const TARGET_PEAK = 0.92;
-/** Max boost for very quiet / distant speech. */
-const MAX_PEAK_GAIN = 160;
-/** Minimum boost applied even to moderate-level input. */
-const MIN_PEAK_GAIN = 3;
-
-/** Pre-encoder Web Audio gain (applied before compressor). */
-export const LIVE_AGENT_INPUT_GAIN = 5;
+/** Removes rumble (traffic, handling, air conditioning) below the voice range. */
+const MIC_HIGHPASS_HZ = 110;
 
 /** ScriptProcessor buffer — smaller = lower latency, larger = smoother quiet capture. */
 export const LIVE_AGENT_MIC_BUFFER_SIZE = 1024;
-
-/** Dynamics compressor — lifts quiet/distant speech before PCM encoding. */
-export const LIVE_AGENT_COMPRESSOR = {
-  threshold: -52,
-  knee: 24,
-  ratio: 10,
-  attack: 0.002,
-  release: 0.18,
-} as const;
 
 /**
  * Bare `true` / `1` are exact constraints. Chrome then throws
@@ -100,8 +84,11 @@ export async function acquireLiveAgentMicrophone(): Promise<MediaStream> {
 
 export const LIVE_AGENT_VAD = {
   prefixPaddingMs: 600,
-  /** Wait ~1.5s of silence before end-of-turn so "yes please do that" finishes as one phrase */
-  silenceDurationMs: 1800,
+  /**
+   * Silence before the agent takes its turn. Lower feels faster, but too low cuts in on
+   * people who pause mid-sentence ("yes... please do that").
+   */
+  silenceDurationMs: 1000,
 } as const;
 
 /** After user turn ends, wait before coaching nudges — feels human, not instant robot reply */
@@ -126,32 +113,12 @@ function resampleLinear(input: Float32Array, fromRate: number, toRate: number): 
   return output;
 }
 
-function measureLevel(samples: Float32Array) {
-  let peak = 0;
-  let sumSquares = 0;
-
-  for (let i = 0; i < samples.length; i++) {
-    const abs = Math.abs(samples[i]);
-    peak = Math.max(peak, abs);
-    sumSquares += samples[i] * samples[i];
-  }
-
-  const rms = Math.sqrt(sumSquares / Math.max(1, samples.length));
-  // RMS helps catch spread-out quiet speech; peak catches consonants.
-  return Math.max(peak, rms * 3.5);
-}
-
-/** Encode mic audio for Gemini Live — continuous stream with distance-friendly gain. */
+/** Encode mic audio for Gemini Live. Loudness is handled by the noise gate, not here. */
 export function encodeMicChunk(input: Float32Array, sourceSampleRate: number) {
   const resampled = resampleLinear(input, sourceSampleRate, LIVE_AGENT_PCM_SAMPLE_RATE);
-  const level = measureLevel(resampled);
-
-  const autoGain = level > 1e-7 ? Math.min(MAX_PEAK_GAIN, TARGET_PEAK / level) : MIN_PEAK_GAIN;
-  const gain = Math.max(MIN_PEAK_GAIN, autoGain);
-
   const pcm16 = new Int16Array(resampled.length);
   for (let i = 0; i < resampled.length; i++) {
-    const sample = Math.max(-1, Math.min(1, resampled[i] * gain));
+    const sample = Math.max(-1, Math.min(1, resampled[i]));
     pcm16[i] = sample * 0x7fff;
   }
 
@@ -170,23 +137,16 @@ export function encodeMicChunk(input: Float32Array, sourceSampleRate: number) {
 export function createMicProcessingChain(audioContext: AudioContext, stream: MediaStream) {
   const source = audioContext.createMediaStreamSource(stream);
 
-  const inputGain = audioContext.createGain();
-  inputGain.gain.value = LIVE_AGENT_INPUT_GAIN;
-
-  const compressor = audioContext.createDynamicsCompressor();
-  compressor.threshold.value = LIVE_AGENT_COMPRESSOR.threshold;
-  compressor.knee.value = LIVE_AGENT_COMPRESSOR.knee;
-  compressor.ratio.value = LIVE_AGENT_COMPRESSOR.ratio;
-  compressor.attack.value = LIVE_AGENT_COMPRESSOR.attack;
-  compressor.release.value = LIVE_AGENT_COMPRESSOR.release;
+  const highpass = audioContext.createBiquadFilter();
+  highpass.type = 'highpass';
+  highpass.frequency.value = MIC_HIGHPASS_HZ;
 
   const processor = audioContext.createScriptProcessor(LIVE_AGENT_MIC_BUFFER_SIZE, 1, 1);
   const silentOut = audioContext.createGain();
   silentOut.gain.value = 0;
 
-  source.connect(inputGain);
-  inputGain.connect(compressor);
-  compressor.connect(processor);
+  source.connect(highpass);
+  highpass.connect(processor);
   processor.connect(silentOut);
   silentOut.connect(audioContext.destination);
 
