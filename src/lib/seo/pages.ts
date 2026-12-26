@@ -79,6 +79,13 @@ export const SEO_PAGES = [
     changeFrequency: 'yearly' as const,
     priority: 0.4,
   },
+  {
+    key: 'deleteAccount',
+    name: 'Delete Your Account',
+    path: '/delete-account',
+    changeFrequency: 'yearly' as const,
+    priority: 0.3,
+  },
 ] as const;
 
 export type SeoPageKey = (typeof SEO_PAGES)[number]['key'];
@@ -170,6 +177,13 @@ export const pageContent = {
     keywords: ['vBiz Me privacy policy', 'vCard privacy', 'digital business card privacy'],
     path: '/privacy-policy',
   },
+  deleteAccount: {
+    title: 'Delete Your Account',
+    description:
+      'How to delete your vBiz Me account and data, including vBiz Me Connects mobile app data: what we delete, what we keep, and how long it takes.',
+    keywords: ['delete vBiz Me account', 'vBiz Me Connects data deletion', 'vBiz Me account deletion'],
+    path: '/delete-account',
+  },
 } as const satisfies Record<
   SeoPageKey,
   { title: string; description: string; keywords: readonly string[]; path: string }
@@ -204,5 +218,9 @@ export const pagesSeo = {
   privacyPolicy: buildPageMetadata({
     ...pageContent.privacyPolicy,
     keywords: [...pageContent.privacyPolicy.keywords],
+  }),
+  deleteAccount: buildPageMetadata({
+    ...pageContent.deleteAccount,
+    keywords: [...pageContent.deleteAccount.keywords],
   }),
 } as const;

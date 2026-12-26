@@ -43,6 +43,7 @@ const PLATFORM_LINKS = [
 const LEGAL_LINKS = [
   ['/terms-and-conditions', 'Terms'],
   ['/privacy-policy', 'Privacy'],
+  ['/delete-account', 'Delete Account'],
 ] as const;
 
 const CTA_DESCRIPTION =
