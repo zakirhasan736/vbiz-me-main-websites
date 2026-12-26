@@ -1,4 +1,4 @@
-export type LegalPageVariant = 'terms' | 'privacy';
+export type LegalPageVariant = 'terms' | 'privacy' | 'deletion';
 
 export type LegalHighlight = {
   label: string;
@@ -25,23 +25,39 @@ export type LegalPageContent = {
   lastUpdated: string;
   highlights: LegalHighlight[];
   sections: LegalSection[];
+  /** Optional primary button shown under the hero highlights. */
+  action?: { label: string; href: string };
 };
 
-export const LEGAL_LAST_UPDATED = 'October 7, 2026';
+export const LEGAL_LAST_UPDATED = 'December 26, 2026';
 
-export const TERMS_LAST_UPDATED = 'October 12, 2026';
+export const TERMS_LAST_UPDATED = 'December 26, 2026';
+
+export const ACCOUNT_DELETION_LAST_UPDATED = 'December 26, 2026';
+
+export const MOBILE_APP_NAME = 'vBiz Me Connects';
+
+export const ACCOUNT_DELETION_PATH = '/delete-account';
+
+const DELETION_EMAIL = 'info@vbizme.com';
+
+const DELETION_MAILTO = `mailto:${DELETION_EMAIL}?subject=${encodeURIComponent(
+  'Delete my vBiz Me account',
+)}&body=${encodeURIComponent(
+  'Please delete my vBiz Me account and its data.\n\nName:\nAccount email:\nvCard link (if any):\nPhone number used in the vBiz Me Connects app (if any):\n',
+)}`;
 
 export const termsPageContent: LegalPageContent = {
   variant: 'terms',
   eyebrow: 'Legal Agreement',
   title: 'vBiz Me Terms and Conditions',
   description:
-    'These Terms and Conditions govern your use of the websites, public vCards, Backoffice Administration dashboard, and related services operated by vBiz Me, LLC.',
+    'These Terms and Conditions govern your use of the websites, public vCards, Backoffice Administration dashboard, the vBiz Me Connects mobile app, and related services operated by vBiz Me, LLC.',
   lastUpdated: TERMS_LAST_UPDATED,
   highlights: [
     {
       label: 'Applies to',
-      value: 'Websites, public vCards, the Backoffice Administration dashboard, AI features, integrations, and related services.',
+      value: 'Websites, public vCards, the Backoffice Administration dashboard, the vBiz Me Connects mobile app, AI features, integrations, and related services.',
     },
     {
       label: 'Paid plans',
@@ -57,7 +73,7 @@ export const termsPageContent: LegalPageContent = {
       id: 'acceptance',
       title: '1. Acceptance of These Terms',
       body: [
-        'These Terms and Conditions govern your use of the websites, public vCards, Backoffice Administration dashboard, and related services operated by vBiz Me, LLC (“vBiz Me,” “we,” “us,” or “our”). Together, these are the “Services.”',
+        'These Terms and Conditions govern your use of the websites, public vCards, Backoffice Administration dashboard, the vBiz Me Connects mobile app for Android and iPhone, and related services operated by vBiz Me, LLC (“vBiz Me,” “we,” “us,” or “our”). Together, these are the “Services.”',
         'By accessing or using the Services, you agree to these Terms. Our Privacy Policy explains how we collect, use, and share personal information. Paid customers accept the applicable pricing, payment schedule, and service commitment when they affirmatively agree to the checkout terms, order form, or written service agreement.',
         'If you act for a business, team, or other organization, you confirm that you have authority to bind that organization. The person or organization identified as the customer on the order is responsible for the payment and other obligations under that order.',
       ],
@@ -122,8 +138,19 @@ export const termsPageContent: LegalPageContent = {
       ],
     },
     {
+      id: 'mobile-app',
+      title: '9. The vBiz Me Connects Mobile App',
+      body: [
+        'vBiz Me Connects is the vBiz Me mobile app for Android and iPhone. It delivers notifications about vCard activity, such as new leads, saved contacts, return visits, meeting and 1-on-1 requests, notes, Wishes & Outreach delivery, and updates from vCards you follow. For card owners, it can also identify incoming and outgoing calls from phone numbers on their own vBiz Me leads list.',
+        'Card owners connect the app by signing in to their vBiz Me Backoffice account in a secure browser window. People who save a vCard can follow that card in the app without creating a Backoffice account. Pages that are not part of the app, such as the card builder, card settings, and billing, open on the vBiz Me website.',
+        'The app asks for device permissions only when a feature needs them, such as notifications, displaying caller information over other apps, call screening, or saving leads to your contacts. You can turn these permissions off at any time in your device settings, but the related features will stop working.',
+        'Notifications depend on your device, operating system, network connection, battery and notification settings, and on Google Firebase Cloud Messaging and Apple Push Notification service. We do not guarantee that every notification will be delivered or delivered on time.',
+        'You may use the app only for lawful business purposes and in line with these Terms. Caller identification is for leads you lawfully collected through the Services; you are responsible for using that information in compliance with applicable privacy and telemarketing laws. Use of the app is also subject to the terms of the Google Play Store or Apple App Store you downloaded it from. You can delete the app at any time. To delete your vBiz Me account and its data, follow the steps at www.vbizme.com/delete-account.',
+      ],
+    },
+    {
       id: 'payments',
-      title: '9. Pricing, Payments, and the 12-Month Commitment',
+      title: '10. Pricing, Payments, and the 12-Month Commitment',
       body: [
         {
           lead: 'Initial term.',
@@ -145,7 +172,7 @@ export const termsPageContent: LegalPageContent = {
     },
     {
       id: 'cancellation',
-      title: '10. Cancellation and Repayment of Discounts',
+      title: '11. Cancellation and Repayment of Discounts',
       body: [
         {
           lead: 'How to cancel.',
@@ -180,7 +207,7 @@ export const termsPageContent: LegalPageContent = {
     },
     {
       id: 'acceptable-use',
-      title: '11. Acceptable Use',
+      title: '12. Acceptable Use',
       body: ['You agree to use the Services lawfully and within the access permissions granted to you. You may not:'],
       bullets: [
         'Publish deceptive, defamatory, harassing, hateful, unlawfully explicit, or otherwise unlawful content.',
@@ -192,23 +219,23 @@ export const termsPageContent: LegalPageContent = {
     },
     {
       id: 'platform-rights',
-      title: '12. vBiz Me Platform Rights',
+      title: '13. vBiz Me Platform Rights',
       body: [
         'vBiz Me and its licensors retain ownership of the platform, including its software, code, dashboard, templates, designs, branding, workflows, and documentation. During your active service term, you may access and use the Services as permitted by these Terms and your order.',
       ],
     },
     {
       id: 'termination',
-      title: '13. Availability, Suspension, and Termination',
+      title: '14. Availability, Suspension, and Termination',
       body: [
         'We may update features and make changes to keep the Services secure and operational. Service availability may depend on internet connectivity, compatible browsers and devices, third-party providers, and connected accounts.',
         'We may suspend or terminate access for nonpayment, material violations of these Terms, fraud, abuse, unauthorized access, or significant legal or security risks. When reasonably practicable, we will give notice and an opportunity to resolve the issue. We may act immediately when necessary to protect the Services or the people who use them.',
-        'When service ends, we may disable public vCards, dashboard access, and related features. We may retain records as described in our Privacy Policy or as required for legal, billing, fraud prevention, security, or backup purposes. Payment obligations already incurred and provisions intended to operate after termination remain effective, subject to applicable law.',
+        'You may ask us to delete your account and its data at any time by following the steps at www.vbizme.com/delete-account. When service ends, we may disable public vCards, dashboard access, mobile app access, and related features. We may retain records as described in our Privacy Policy or as required for legal, billing, fraud prevention, security, or backup purposes. Payment obligations already incurred and provisions intended to operate after termination remain effective, subject to applicable law.',
       ],
     },
     {
       id: 'disclaimers',
-      title: '14. Warranties and Limitation of Liability',
+      title: '15. Warranties and Limitation of Liability',
       body: [
         'To the fullest extent permitted by law, the Services are provided “as is” and “as available.” vBiz Me disclaims implied warranties of merchantability, fitness for a particular purpose, and noninfringement. We do not guarantee uninterrupted or error-free service, search indexing or ranking, lead volume, conversions, or business results.',
         'To the fullest extent permitted by law, vBiz Me is not liable for indirect, incidental, special, consequential, exemplary, or punitive damages, including lost profits, revenue, opportunities, data, or goodwill. vBiz Me’s total liability arising out of or related to the Services will not exceed the fees you paid to vBiz Me for the affected Services during the 12 months before the event giving rise to the claim. These limits apply only where permitted by law and do not limit liability that the law makes nonwaivable.',
@@ -216,14 +243,14 @@ export const termsPageContent: LegalPageContent = {
     },
     {
       id: 'third-party-claims',
-      title: '15. Responsibility for Third-Party Claims',
+      title: '16. Responsibility for Third-Party Claims',
       body: [
         'If you use the Services on behalf of a business, that business agrees, to the extent permitted by law, to indemnify vBiz Me for third-party claims and reasonable defense costs arising from content you supplied without the necessary rights, your unlawful handling of visitor information, or your material violation of the Acceptable Use section. This obligation applies only to the extent the claim arises from your conduct.',
       ],
     },
     {
       id: 'sms-terms',
-      title: '16. SMS Terms',
+      title: '17. SMS Terms',
       body: [
         'When you opt in, you agree to receive account-related text messages from vBiz Me, LLC at the mobile number you provide. Messages may include account notices, appointment confirmations and reminders, scheduling alerts, profile activity, saved-contact alerts, and related service communications.',
         'Message frequency varies. Message and data rates may apply. Reply STOP to unsubscribe or HELP for assistance. You can also reach us at mcasanova@vbizme.com. Consent to receive text messages is voluntary and is not a condition of purchase. Any promotional text messaging program will use a separate opt-in.',
@@ -231,7 +258,7 @@ export const termsPageContent: LegalPageContent = {
     },
     {
       id: 'electronic-acceptance',
-      title: '17. Electronic Acceptance, Notices, and Agreement Updates',
+      title: '18. Electronic Acceptance, Notices, and Agreement Updates',
       body: [
         'When you check an acceptance box or otherwise affirmatively accept an order electronically, you agree that your action serves as your electronic signature for that transaction. We may send agreements, confirmations, invoices, and account notices electronically, subject to any additional requirements under applicable law. Keep your account email current.',
         'These Terms and your accepted order or signed service agreement form the agreement for the Services. If an accepted order or signed agreement expressly conflicts with these Terms, that document controls for the affected order. If a provision is found unenforceable, the remaining provisions continue to apply. A delay in enforcing a provision does not waive the right to enforce it later.',
@@ -240,7 +267,7 @@ export const termsPageContent: LegalPageContent = {
     },
     {
       id: 'law',
-      title: '18. Governing Law and Contact Information',
+      title: '19. Governing Law and Contact Information',
       body: [
         'Connecticut law governs these Terms, together with applicable federal law, without regard to conflict-of-law rules. Any court proceeding relating to these Terms may be brought in a state or federal court with jurisdiction in Connecticut, subject to mandatory rights under applicable law.',
         'vBiz Me, LLC',
@@ -254,12 +281,12 @@ export const privacyPolicyContent: LegalPageContent = {
   eyebrow: 'Privacy Notice',
   title: 'Privacy Policy',
   description:
-    'This Privacy Policy explains how vBiz Me LLC collects, uses, shares, and protects information across our website, public vCards, and vCard Backoffice Administration tools.',
+    'This Privacy Policy explains how vBiz Me LLC collects, uses, shares, and protects information across our website, public vCards, vCard Backoffice Administration tools, and the vBiz Me Connects mobile app.',
   lastUpdated: LEGAL_LAST_UPDATED,
   highlights: [
     {
       label: 'Data covered',
-      value: 'Account details, vCard content, visitor leads, analytics, support requests, billing metadata, and integrations.',
+      value: 'Account details, vCard content, visitor leads, mobile app notification data, analytics, support requests, billing metadata, and integrations.',
     },
     {
       label: 'Primary use',
@@ -267,7 +294,7 @@ export const privacyPolicyContent: LegalPageContent = {
     },
     {
       label: 'Your choices',
-      value: 'You can update profile content, manage notifications, disconnect integrations, or contact us about privacy requests.',
+      value: 'You can update profile content, manage notifications, disconnect integrations, delete your account at www.vbizme.com/delete-account, or contact us about privacy requests.',
     },
   ],
   sections: [
@@ -276,7 +303,7 @@ export const privacyPolicyContent: LegalPageContent = {
       title: '1. Scope',
       body: [
         'vBiz Me LLC ("vBiz Me," "we," "us," or "our") operates the websites, public vCards, and administration tools described in this Policy.',
-        'This Policy applies to vBiz Me LLC websites, public vCards, QR and NFC experiences, account dashboards, the vCard Backoffice Administration platform, support channels, AI-assisted tools, text messaging, and related services that link to this Policy.',
+        'This Policy applies to vBiz Me LLC websites, public vCards, QR and NFC experiences, account dashboards, the vCard Backoffice Administration platform, the vBiz Me Connects mobile app for Android and iPhone, support channels, AI-assisted tools, text messaging, and related services that link to this Policy.',
         'This Policy does not apply to third-party websites, apps, or services that we do not control, even when they are linked from a vCard or integrated with the Services.',
       ],
     },
@@ -295,6 +322,7 @@ export const privacyPolicyContent: LegalPageContent = {
         'Integration information, such as Canva connection status, encrypted OAuth tokens, design metadata, imported assets, Google or Facebook social login data, and data needed to operate connected services.',
         'Support and communications information, such as contact form messages, support tickets, announcements, replies, ratings, email delivery details, and other messages with vBiz Me LLC.',
         'SMS information, such as the mobile number you provide, your opt-in or opt-out status, and the account-related text messages we send when you consent.',
+        'Mobile app information, such as your push notification token, device model and operating system, app version, the vCards you own or follow, your notification preferences, notifications delivered and opened, and crash and diagnostic reports.',
         'Device, usage, and analytics information, such as browser type, device type, pages visited, referrers, approximate location from network data, cookies, local storage, performance data, and interaction logs.',
       ],
     },
@@ -312,6 +340,7 @@ export const privacyPolicyContent: LegalPageContent = {
         'Operate integrations, including Canva imports, social login, media storage, email delivery, push notifications, and analytics.',
         'Detect, prevent, investigate, and respond to fraud, abuse, security incidents, policy violations, and technical issues.',
         'Send account-related text messages you opt in to receive, and honor STOP and HELP requests.',
+        'Deliver mobile app notifications for the vCards you own or follow, open the exact item a notification refers to, and identify calls from your own leads in the vBiz Me Connects app.',
         'Comply with legal obligations and enforce agreements.',
       ],
     },
@@ -324,8 +353,44 @@ export const privacyPolicyContent: LegalPageContent = {
       ],
     },
     {
+      id: 'mobile-app',
+      title: '5. The vBiz Me Connects Mobile App',
+      body: [
+        'The vBiz Me Connects app for Android and iPhone delivers notifications about the vCards you own or follow. This section explains the information the app uses.',
+      ],
+      bullets: [
+        {
+          lead: 'Notifications.',
+          text: 'When you allow notifications, the app registers a push token with Google Firebase Cloud Messaging (Android and iPhone) and Apple Push Notification service (iPhone). We store that token with the vCards you own or follow and your notification preferences so we can send you the right alerts. On a locked phone, alerts show only the card name and the type of activity.',
+        },
+        {
+          lead: 'Signing in.',
+          text: 'Card owners connect the app by signing in to the vBiz Me Backoffice on our website in a secure browser window. Your password is entered on our website and is never stored in the app.',
+        },
+        {
+          lead: 'Lead caller ID.',
+          text: 'If a card owner turns on caller identification, the app keeps a list of the phone numbers, names, companies, and photos of that owner’s own vBiz Me leads on the device. When a call comes in or goes out, the app compares the number with that list on the device and shows the lead’s details. We do not record calls, read call content, or upload your call history or the numbers of other callers to our servers.',
+        },
+        {
+          lead: 'Contacts.',
+          text: 'If you turn on Save leads to Contacts on iPhone, the app adds your vBiz Me leads to your phone’s contacts. The app does not upload your existing contacts.',
+        },
+        {
+          lead: 'Device permissions.',
+          text: 'The app asks for notification, display over other apps, call screening, and contacts permissions only for the features above. You can turn any of them off in your device settings at any time.',
+        },
+        {
+          lead: 'Diagnostics.',
+          text: 'We collect crash reports and basic performance data to keep the app reliable. We do not use the app to show ads or track you across other companies’ apps or websites.',
+        },
+      ],
+      afterBullets: [
+        'Data sent between the app and our servers is encrypted in transit. You can stop all app data collection by signing out, unfollowing cards, or deleting the app, and you can delete your account and its data at www.vbizme.com/delete-account.',
+      ],
+    },
+    {
       id: 'ai-processing',
-      title: '5. AI Processing',
+      title: '6. AI Processing',
       body: [
         'When you use AI-assisted features, we may process the text, files, images, URLs, business descriptions, and existing profile data you provide to generate drafts, summaries, suggestions, or card content.',
         'AI features may rely on third-party AI service providers. We use these providers to perform requested processing and do not intend AI output to replace professional review, legal advice, financial advice, medical advice, or your own judgment.',
@@ -333,7 +398,7 @@ export const privacyPolicyContent: LegalPageContent = {
     },
     {
       id: 'cookies',
-      title: '6. Cookies, Analytics, and Local Storage',
+      title: '7. Cookies, Analytics, and Local Storage',
       body: [
         'We may use cookies, local storage, similar technologies, and analytics tools to keep the site functional, remember preferences, measure performance, understand traffic, protect the Services, and improve user experience.',
         'You can control cookies through your browser settings. Some features may not work correctly if cookies or local storage are disabled.',
@@ -341,11 +406,11 @@ export const privacyPolicyContent: LegalPageContent = {
     },
     {
       id: 'sharing',
-      title: '7. How We Share Information',
+      title: '8. How We Share Information',
       body: ['We may share information in the following ways:'],
       bullets: [
         'With card owners, corporate owners, administrators, or staff users when visitor or team activity relates to their cards, dashboards, or accounts.',
-        'With service providers that host infrastructure, store media, process payments, deliver emails, provide analytics, run AI features, support security, or help operate the Services.',
+        'With service providers that host infrastructure, store media, process payments, deliver emails and push notifications (including Google Firebase Cloud Messaging and Apple Push Notification service), provide analytics, run AI features, support security, or help operate the Services.',
         'With third-party integrations you connect or choose to use, such as Canva, Google, Facebook, payment providers, calendar tools, or external links from a vCard.',
         'When required by law, legal process, security investigation, fraud prevention, rights enforcement, or protection of vBiz Me LLC, users, visitors, or the public.',
         'In connection with a business transfer, such as a merger, acquisition, financing, reorganization, or sale of assets, subject to appropriate confidentiality protections.',
@@ -353,7 +418,7 @@ export const privacyPolicyContent: LegalPageContent = {
     },
     {
       id: 'sms',
-      title: '8. SMS and Text Messages',
+      title: '9. SMS and Text Messages',
       body: [
         'If you opt in, vBiz Me LLC may send account-related text messages to the mobile number you provide. Those messages may include account notifications, appointments, scheduling alerts, contact activity, profile activity, saved-contact notifications, and other service-related communications.',
         'We do not sell or share your SMS opt-in data or personal information with third parties for marketing purposes.',
@@ -362,7 +427,7 @@ export const privacyPolicyContent: LegalPageContent = {
     },
     {
       id: 'selling',
-      title: '9. Sale, Sharing, and Targeted Advertising',
+      title: '10. Sale, Sharing, and Targeted Advertising',
       body: [
         'We do not sell or share your SMS opt-in data or personal information with third parties for marketing purposes.',
         'We do not sell personal information for money. If we use advertising, analytics, or similar partners in a way that is considered a "sale," "share," or targeted advertising under an applicable privacy law, we will provide the notices and choices required by that law.',
@@ -371,7 +436,7 @@ export const privacyPolicyContent: LegalPageContent = {
     },
     {
       id: 'security',
-      title: '10. Security',
+      title: '11. Security',
       body: [
         'We use reasonable administrative, technical, and organizational safeguards designed to protect information. Examples include authenticated dashboards, role-based permissions, server-side secrets, encrypted Canva tokens, and security-focused backend controls.',
         'No website, app, database, or transmission method can be guaranteed to be completely secure. You are responsible for using strong passwords, protecting account access, and limiting administrator permissions to trusted users.',
@@ -379,23 +444,24 @@ export const privacyPolicyContent: LegalPageContent = {
     },
     {
       id: 'retention',
-      title: '11. Data Retention',
+      title: '12. Data Retention',
       body: [
         'We keep information for as long as reasonably necessary to provide the Services, maintain accounts, support public vCards, process payments, resolve disputes, comply with legal obligations, prevent abuse, keep records, and operate backups.',
-        'If you ask us to delete information, we will review and respond as required by applicable law. Some information may remain in backups, logs, billing records, security records, or legal archives for a limited period.',
+        'If you ask us to delete your account, we delete or anonymize your account, vCards, leads, notes, media, app connections, and push tokens within 30 days, as described at www.vbizme.com/delete-account. Some information may remain in backups for up to 90 days, and billing, tax, fraud prevention, and legal records may be kept as long as the law requires.',
       ],
     },
     {
       id: 'choices',
-      title: '12. Your Choices and Privacy Rights',
+      title: '13. Your Choices and Privacy Rights',
       body: [
-        'You may update many account and vCard details directly in the dashboard. You may also unpublish or edit card content, manage notification preferences, disconnect Canva, unsubscribe from push notifications, or contact us for support.',
+        'You may update many account and vCard details directly in the dashboard. You may also unpublish or edit card content, manage notification preferences, disconnect Canva, unsubscribe from push notifications, turn off app permissions in your device settings, or contact us for support.',
+        'You can request deletion of your vBiz Me account and its associated data at any time at www.vbizme.com/delete-account or by emailing info@vbizme.com.',
         'Depending on where you live, you may have rights to request access, correction, deletion, portability, restriction, or opt out of certain processing. We will respond to verified privacy requests as required by applicable law.',
       ],
     },
     {
       id: 'children',
-      title: '13. Children',
+      title: '14. Children',
       body: [
         'The Services are intended for business and professional use and are not directed to children under 13. We do not knowingly collect personal information from children under 13.',
         'If you believe a child has provided personal information to vBiz Me LLC, contact us so we can review the request.',
@@ -403,17 +469,115 @@ export const privacyPolicyContent: LegalPageContent = {
     },
     {
       id: 'international',
-      title: '14. International Use',
+      title: '15. International Use',
       body: [
         'vBiz Me LLC is operated from the United States. If you access the Services from outside the United States, your information may be processed and stored in the United States or other locations where we or our service providers operate.',
       ],
     },
     {
       id: 'changes',
-      title: '15. Changes and Contact',
+      title: '16. Changes and Contact',
       body: [
         'We may update this Privacy Policy when our Services, practices, providers, or legal obligations change. The "Last updated" date shows when this page was most recently revised.',
         'For privacy questions or requests, contact vBiz Me LLC at info@vbizme.com or +1 (860) 770-9893.',
+      ],
+    },
+  ],
+};
+
+export const accountDeletionContent: LegalPageContent = {
+  variant: 'deletion',
+  eyebrow: 'Account and Data Deletion',
+  title: 'Delete Your vBiz Me Account',
+  description:
+    'How to delete your vBiz Me account and the data linked to it, including data used by the vBiz Me Connects mobile app published by vBiz Me LLC on Google Play and the App Store.',
+  lastUpdated: ACCOUNT_DELETION_LAST_UPDATED,
+  highlights: [
+    {
+      label: 'Applies to',
+      value: 'vBiz Me accounts, vCards, and the vBiz Me Connects app for Android and iPhone, by vBiz Me LLC.',
+    },
+    {
+      label: 'How to ask',
+      value: `Email ${DELETION_EMAIL} from your account email with the subject “Delete my vBiz Me account.”`,
+    },
+    {
+      label: 'Timing',
+      value: 'We confirm within 3 business days and complete deletion within 30 days.',
+    },
+  ],
+  action: { label: 'Email a deletion request', href: DELETION_MAILTO },
+  sections: [
+    {
+      id: 'request',
+      title: '1. How to Request Account Deletion',
+      body: ['Anyone with a vBiz Me account or a vBiz Me Connects connection can ask us to delete it:'],
+      bullets: [
+        {
+          lead: 'Step 1.',
+          text: `Send an email to ${DELETION_EMAIL} from the email address on your vBiz Me account, with the subject “Delete my vBiz Me account.” You can also use the button at the top of this page.`,
+        },
+        {
+          lead: 'Step 2.',
+          text: 'Include your name and, if you have one, your vCard link. If you only follow cards in the vBiz Me Connects app, include the email or phone number you used with the app.',
+        },
+        {
+          lead: 'Step 3.',
+          text: 'We reply within 3 business days to confirm the request. If the request does not come from the account email, we may ask you to confirm it in another way so nobody can delete your account without your permission.',
+        },
+        {
+          lead: 'Step 4.',
+          text: 'We delete the account and its data within 30 days of confirming, and email you when it is done.',
+        },
+      ],
+      afterBullets: [
+        'You can also call +1 (860) 770-9893 for help. Corporate accounts: the corporate owner can ask us to delete the whole account, or remove a team member’s card.',
+      ],
+    },
+    {
+      id: 'app-only',
+      title: '2. Removing Only Your vBiz Me Connects App Data',
+      body: [
+        'You do not need to delete your whole account to stop the app collecting data. In the app you can turn off any card or alert type in Settings, unfollow cards you follow, or sign out. Deleting the app from your phone stops all app notifications.',
+        'To have the app data we store about you deleted (your push tokens, the cards you follow, and your notification history) while keeping your vBiz Me account and vCard, email us with the subject “Delete my vBiz Me Connects app data.”',
+      ],
+    },
+    {
+      id: 'deleted',
+      title: '3. Data We Delete',
+      body: ['When we delete an account, we permanently delete or anonymize:'],
+      bullets: [
+        'Your account profile and login details, including connected Google or Facebook sign-in.',
+        'Your vCards, including photos, videos, audio, posts, services, reviews, and other card content, and your public card links stop working.',
+        'Leads, contacts, notes, meetings, 1-on-1 requests, Wishes & Outreach, and other CRM records that belong to your account.',
+        'vBiz Me Connects app data: push notification tokens, followed cards, notification preferences, notification history, and the lead list used for caller ID.',
+        'Integration connections, such as Canva and calendar connections, and stored access tokens.',
+        'Text message preferences and analytics linked to your account.',
+      ],
+    },
+    {
+      id: 'kept',
+      title: '4. Data We Keep and For How Long',
+      body: ['Some limited information is kept after deletion when we must keep it:'],
+      bullets: [
+        'Billing, payment, invoice, and tax records, for as long as the law requires (usually up to 7 years).',
+        'Records needed to prevent fraud or abuse, resolve disputes, or meet legal obligations, for as long as needed for that purpose.',
+        'Encrypted backups, which are overwritten within 90 days.',
+        'Information that other people already received, such as a contact card a visitor saved to their own phone before deletion.',
+      ],
+    },
+    {
+      id: 'billing',
+      title: '5. Paid Plans',
+      body: [
+        'Deleting your account ends your access to the Services. It does not by itself change payment obligations already agreed in your order. Our Terms and Conditions explain cancellation and any amounts that may still be due.',
+      ],
+    },
+    {
+      id: 'contact',
+      title: '6. Contact',
+      body: [
+        'vBiz Me LLC, Connecticut, United States. Email info@vbizme.com or call +1 (860) 770-9893. Our Privacy Policy explains how we handle personal information.',
       ],
     },
   ],

@@ -1,13 +1,19 @@
 import Link from 'next/link';
-import { Clock3, FileCheck2, Mail, Phone, ShieldCheck } from 'lucide-react';
+import { Clock3, FileCheck2, Mail, Phone, ShieldCheck, UserX } from 'lucide-react';
 import { PageHeroBackground } from '@/components/ui/PageHeroBackground';
 import { siteConfig } from '@/lib/seo/site';
 import type { LegalPageContent, LegalParagraph, LegalSection } from '@/lib/legal-pages';
 
 const DISPLAY_PHONE = '+1 (860) 770-9893';
 
+const RELATED_LEGAL_LINKS: { variant: LegalPageContent['variant']; href: string; label: string }[] = [
+  { variant: 'terms', href: '/terms-and-conditions', label: 'Terms and Conditions' },
+  { variant: 'privacy', href: '/privacy-policy', label: 'Privacy Policy' },
+  { variant: 'deletion', href: '/delete-account', label: 'Delete Your Account' },
+];
+
 function LegalIcon({ variant }: { variant: LegalPageContent['variant'] }) {
-  const Icon = variant === 'privacy' ? ShieldCheck : FileCheck2;
+  const Icon = variant === 'privacy' ? ShieldCheck : variant === 'deletion' ? UserX : FileCheck2;
 
   return (
     <span className="inline-flex h-12 w-12 items-center justify-center rounded-lg border border-brand-gold/30 bg-brand-gold/10 text-brand-gold">
@@ -121,6 +127,16 @@ export default function LegalPage({ content }: { content: LegalPageContent }) {
                 </div>
               ))}
             </dl>
+
+            {content.action ? (
+              <a
+                href={content.action.href}
+                className="mt-6 inline-flex items-center justify-center gap-2 rounded-full bg-brand-gold px-6 py-3 text-sm font-semibold text-black transition-colors hover:bg-white"
+              >
+                <Mail size={16} aria-hidden="true" />
+                {content.action.label}
+              </a>
+            ) : null}
           </div>
         </div>
       </section>
@@ -176,27 +192,21 @@ export default function LegalPage({ content }: { content: LegalPageContent }) {
 
             <div className="rounded-lg border border-white/10 bg-white/[0.035] p-5 sm:p-7">
               <h2 className="text-xl font-semibold tracking-tight text-white sm:text-2xl">
-                Related Legal Page
+                Related Legal Pages
               </h2>
               <p className="mt-3 text-base leading-relaxed text-neutral-300">
-                Review the companion legal page for the other terms that apply to vBiz Me LLC.
+                Review the other legal pages that apply to vBiz Me LLC.
               </p>
-              <div className="mt-5">
-                {content.variant === 'privacy' ? (
+              <div className="mt-5 flex flex-wrap gap-3">
+                {RELATED_LEGAL_LINKS.filter((link) => link.variant !== content.variant).map((link) => (
                   <Link
-                    href="/terms-and-conditions"
+                    key={link.href}
+                    href={link.href}
                     className="inline-flex items-center justify-center rounded-full border border-brand-gold/35 bg-brand-gold/10 px-5 py-2.5 text-sm font-semibold text-brand-gold transition-colors hover:bg-brand-gold hover:text-black"
                   >
-                    Terms and Conditions
+                    {link.label}
                   </Link>
-                ) : (
-                  <Link
-                    href="/privacy-policy"
-                    className="inline-flex items-center justify-center rounded-full border border-brand-gold/35 bg-brand-gold/10 px-5 py-2.5 text-sm font-semibold text-brand-gold transition-colors hover:bg-brand-gold hover:text-black"
-                  >
-                    Privacy Policy
-                  </Link>
-                )}
+                ))}
               </div>
             </div>
           </article>
